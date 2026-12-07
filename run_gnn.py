@@ -477,7 +477,8 @@ def train_and_evaluate_gnn(graphs: Dict[str, HeteroData], config: MultiModalERCo
 
 
 def _is_semantic_attention_param(name: str) -> bool:
-    return name.endswith('.q') or '.k_lin.' in name
+    return (name.endswith('.q') or '.k_lin.' in name
+            or '.q_type.' in name or '.k_lin_type.' in name)
 
 
 def freeze_transferred_weights(model: torch.nn.Module,
@@ -579,9 +580,9 @@ def train_sequential_gnn(all_embeddings: Dict[str, Any],
 
 
 DATASET_HPARAMS = {
-    "WDC Shoes": {"epochs": 150, "learning_rate": 0.005, "heads": 2, "activation": "relu"},
-    "Zalando":   {"epochs": 150, "learning_rate": 0.001, "heads": 8, "activation": "elu"},
-    "Hague":     {"epochs": 500, "learning_rate": 0.005, "heads": 8, "activation": "relu"},
+    "WDC Shoes": {"epochs": 500, "learning_rate": 0.005, "heads": 8, "activation": "relu"},
+    "Zalando":   {"epochs": 930, "learning_rate": 0.0005, "heads": 8, "activation": "relu"},
+    "Hague":     {"epochs": 930, "learning_rate": 0.05, "heads": 8, "activation": "elu"},
 }
 
 
@@ -594,6 +595,8 @@ def main():
     parser.add_argument('--edge-types', type=str, default='both',
                        choices=['both', 'intra_only', 'inter_only'],
                        help='Which edge types to include in the graph')
+    parser.add_argument('--seed', type=int, default=42,
+                       help='Random seed for training and evaluation')
     parser.add_argument('--modalities', type=str, nargs='+', default=None,
                        help='Subset of modalities to use (default: all detected). '
                             'Example: --modalities image feature_vector')
@@ -641,7 +644,7 @@ def main():
         use_inter_edges=(args.edge_types in ('both', 'inter_only')),
         modalities=args.modalities,
         cache_dir=os.path.join(experiment_dir, "graph_cache"),
-        seed=42,
+        seed=args.seed,
         hidden_channels=256,
         epochs_num=hp["epochs"],
         gnn_layers=2,
@@ -734,6 +737,7 @@ def main():
                 'use_fusion_node': config.use_fusion_node,
                 'fusion_init': config.fusion_init,
                 'auxiliary_loss': config.auxiliary_loss,
+                'seed': config.seed,
                 'sequential_training': args.sequential,
                 'base_modalities': args.base_modalities if args.sequential else None,
                 'add_modalities': args.add_modalities if args.sequential else None,
